@@ -2808,12 +2808,18 @@ static int dvb_frontend_do_ioctl(struct file *file, unsigned int cmd, void *parg
 
 static long dvb_frontend_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
+	ktime_t start = ktime_get_coarse();
 	struct dvb_device *dvbdev = file->private_data;
 
 	if (!dvbdev)
 		return -ENODEV;
-
-	return dvb_usercopy(file, cmd, arg, dvb_frontend_do_ioctl);
+	long ret = dvb_usercopy(file, cmd, arg, dvb_frontend_do_ioctl);
+	ktime_t end = ktime_get_coarse();
+	ktime_t duration = ktime_sub(end, start);
+	s64 d = ktime_to_ms(duration);
+	if (d >=100)
+		dprintk("ioctl cmd=%d took %dms\n", cmd, (int)d);
+	return ret;
 }
 
 #ifdef CONFIG_COMPAT

@@ -584,9 +584,11 @@ static inline void fake_mac_address(struct tbsecp3_adapter* adapter) {
 	int i;
 	int64_t mac=0;
 	int nr = adapter->nr;
-	mac = nr;
+	struct i2c_adapter *i2c = &adapter->i2c->i2c_adap;
+	mac = (i2c->nr << 4) | nr ;
 	for(i=0; i< 16; ++i) {
 		int c = bus[i];
+		//dprintk("QQQ i=%d c=%d nr=%d mac=0x%llx dev=%d\n", i, c, nr, mac, i2c->nr);
 		if(!c)
 			break;
 		switch (c) {
@@ -595,10 +597,12 @@ static inline void fake_mac_address(struct tbsecp3_adapter* adapter) {
 		case 'a'...'f': mac = (mac << 4) | (bus[i]-'a' +10); break;
 		default: break;
 		}
+		//dprintk("QQQ AFTER mac=0x%llx\n", mac);
 	}
 	mac = (0x2L | (mac & ~ 0x2L));
 	memcpy(&adapter->dvb_adapter.proposed_mac, &mac, sizeof(adapter->dvb_adapter.proposed_mac));
 	dev->adapter_mac_address = mac;
+	//dprintk("QQQ NOW mac=0x%llx 0x%llx\n", mac, dev->adapter_mac_address);
 	if(dev->card_mac_address ==0)
 		dev->card_mac_address = mac; //Seelect mac of first adapter as card mac_address
 	if(dev->adapter_mac_address ==0)
